@@ -197,7 +197,7 @@ async function resolve(doc, ca, endedSess, now) {
     pot: "0", stockBnb: "0", voters: t.rows.length, burned: "0", poured: "0",
   };
 
-  if (X.live() && ca && winStock) {
+  if (X.live() && !L.HOLD && ca && winStock) {
     const dec = ca.decimals;
     const reserve = L.big("0x2386f26fc10000"); // 0.01 BNB gas reserve
     const bal = await X.fundBnb();

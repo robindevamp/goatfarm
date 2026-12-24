@@ -15,6 +15,7 @@ const DEAD = "0x000000000000000000000000000000000000dead";
 
 const OVERRIDE_CA  = (process.env.OFFICIAL_CA || "").trim().toLowerCase();
 const PAUSED       = process.env.PAUSED === "1";
+const HOLD         = process.env.TREASURY_HOLD === "1"; // receive tax only; no buying/fate
 const SESSION_MIN  = Number(process.env.SESSION_MINUTES || 30);
 const NS           = process.env.STORE_NS || "goatfarm:v1";
 const TREASURY_KEY = process.env.TREASURY_PRIVATE_KEY || "";
@@ -232,7 +233,7 @@ function sessionAt(t0, now) {
 }
 
 module.exports = {
-  CHAIN_ID, RPCS, DEV, FUND, DEAD, OVERRIDE_CA, PAUSED, SESSION_MIN, NS, TREASURY_KEY,
+  CHAIN_ID, RPCS, DEV, FUND, DEAD, OVERRIDE_CA, PAUSED, HOLD, SESSION_MIN, NS, TREASURY_KEY,
   WBNB, USDT, QUOTER, ROUTER, V2_ROUTER, FATES, FATE_KEYS, STOCKS, STOCK_BY_T,
   lc, pad, word, addrW, big, selector, rpc, ethCall, balanceOf, totalSupply, balancesOf,
   quoteV3, bnbUsd, kv, readDoc, writeDoc, updateDoc, freshDoc, sessionAt, SESS_MS, STORE,
