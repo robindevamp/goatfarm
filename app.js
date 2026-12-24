@@ -56,9 +56,9 @@ function renderState(){
     $('#pauseBanner').classList.add('hidden');
   }else{
     $('#pauseBanner').classList.remove('hidden');
-    if(s.paused)$('#pauseMsg').innerHTML='🌾 The farm is paused while <b>$GOAT</b> is prepared on Flap. Voting unlocks at launch.';
+    if(s.paused)$('#pauseMsg').innerHTML='🌾 The farm is paused while <b>$GOAT FARM</b> is prepared on Flap. Voting unlocks at launch.';
   }
-  $('#hPot').textContent=fmt(s.pot.goat)+' GOAT';$('#hPotUsd').textContent=usd(s.pot.usd)+' · bought-back $GOAT';
+  $('#hPot').textContent=fmt(s.pot.goat)+' GOAT FARM';$('#hPotUsd').textContent=usd(s.pot.usd)+' · bought-back $GOAT FARM';
   const lf=(s.fates||[]).find(f=>f.k===s.ballot.leadFate);
   $('#hFate').textContent=lf?(lf.emoji+' '+lf.label):'—';
   $('#hFateW').textContent=lf?(lf.wallets+' voters'):'no ballots yet';
@@ -95,8 +95,8 @@ function renderState(){
   $('#stBuyback').textContent=fmt(Number(st.boughtBackBnb||0)/1e18,3)+' BNB';
   $('#stBells').textContent=st.bells||0;
   const dec=tok?tok.decimals:18;
-  $('#stBurned').textContent=fmt(Number(st.burned||0)/10**dec)+' GOAT';
-  $('#stPoured').textContent=fmt(Number(st.poured||0)/10**dec)+' GOAT';
+  $('#stBurned').textContent=fmt(Number(st.burned||0)/10**dec)+' GOAT FARM';
+  $('#stPoured').textContent=fmt(Number(st.poured||0)/10**dec)+' GOAT FARM';
   $('#stRooted').textContent=fmt(Number(st.rootedBnb||0)/1e18,3)+' BNB';
   const hold=s.treasury.holdings||[];
   $('#holdings').innerHTML=hold.length?hold.map(h=>`<div class="kv"><span>${FARM_ICON[h.t]||'🐐'} ${h.t}</span><b>${fmt(h.held)}</b></div>`).join(''):'The first tax fills the store.';
@@ -104,7 +104,7 @@ function renderState(){
   const led=s.ledger||[];
   $('#almanac').innerHTML=led.length?led.map(b=>{
     const f=(s.fates||[]).find(x=>x.k===b.winFate)||{emoji:'🌾',label:b.winFate};
-    return `<tr><td class="mono">#${b.id}</td><td>${FARM_ICON[b.winStock]||'🐐'} ${b.winStock||'—'}</td><td>${f.emoji} ${f.label}</td><td>${fmt(Number(b.pot||0)/10**dec)} GOAT</td><td style="text-align:right">${b.voters||0}</td></tr>`;
+    return `<tr><td class="mono">#${b.id}</td><td>${FARM_ICON[b.winStock]||'🐐'} ${b.winStock||'—'}</td><td>${f.emoji} ${f.label}</td><td>${fmt(Number(b.pot||0)/10**dec)} GOAT FARM</td><td style="text-align:right">${b.voters||0}</td></tr>`;
   }).join(''):'<tr><td colspan="5" class="muted">The first bell rings 30 minutes after launch.</td></tr>';
   renderBallotUI();
   tickCountdown();
@@ -112,7 +112,7 @@ function renderState(){
 
 function renderMe(){
   if(!ME)return;
-  $('#meBal').textContent=fmt(ME.balance)+' GOAT';
+  $('#meBal').textContent=fmt(ME.balance)+' GOAT FARM';
   $('#meStreak').textContent=ME.streak||0;
   $('#meMult').textContent='×'+(ME.mult||1).toFixed(1);
   $('#meWeight').textContent=fmt(ME.weight/1e18);
@@ -136,7 +136,7 @@ function renderBallotUI(){
   const f=STATE&&STATE.fates&&STATE.fates.find(x=>x.k===PICK.fate);
   $('#pickFate').textContent=f?(f.emoji+' '+f.label):'—';
   const btn=$('#sealBtn');
-  if(!ACCT){btn.textContent='Connect wallet';btn.disabled=false;btn.onclick=connect;$('#ballotHint').textContent='Connect a wallet holding $GOAT to seal a ballot.';return;}
+  if(!ACCT){btn.textContent='Connect wallet';btn.disabled=false;btn.onclick=connect;$('#ballotHint').textContent='Connect a wallet holding $GOAT FARM to seal a ballot.';return;}
   const ready=PICK.stock&&PICK.fate&&STATE&&STATE.token;
   btn.textContent=STATE&&STATE.token?'Seal your ballot':'Opens at launch';
   btn.disabled=!ready; btn.onclick=seal;
