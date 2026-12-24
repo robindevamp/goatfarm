@@ -9,7 +9,9 @@ async function refreshMarkets(doc, now) {
   const bnb = await L.bnbUsd().catch(() => 0);
   const prev = (doc.markets && doc.markets.px) || {};
   const px = Object.assign({}, prev);
-  const hist = (doc.markets && doc.markets.hist) || {};
+  // one-time history reset when the pricing method changes, so sparklines/% stay consistent
+  let hist = (doc.markets && doc.markets.hist) || {};
+  if (doc.marketsV !== 3) { hist = {}; for (const k of Object.keys(px)) delete px[k]; doc.marketsV = 3; }
   if (bnb > 0) {
     // price every bStock each refresh, in small batches to avoid RPC rate limits;
     // keep a short price history for sparklines
@@ -18,13 +20,15 @@ async function refreshMarkets(doc, now) {
     for (let i = 0; i < L.STOCKS.length; i += 6) {
       const batch = L.STOCKS.slice(i, i + 6);
       await Promise.all(batch.map(async s => {
-        // most bStocks quote against USDT (→ USD directly); fall back to WBNB
+        // take the BEST (deepest) pool across fee tiers to avoid dust pools; USDT → USD directly, WBNB fallback
         let usd = 0;
-        for (const f of fees) { const o = await L.quoteV3(s.a, L.USDT, AMT, f).catch(() => 0n); if (o > 0n) { usd = Number(o) / Number(AMT); break; } }
-        if (usd <= 0 && bnb > 0) {
-          for (const f of fees) { const o = await L.quoteV3(s.a, L.WBNB, AMT, f).catch(() => 0n); if (o > 0n) { usd = (Number(o) / Number(AMT)) * bnb; break; } }
+        for (const f of fees) { const o = await L.quoteV3(s.a, L.USDT, AMT, f).catch(() => 0n); const v = Number(o) / Number(AMT); if (v > usd) usd = v; }
+        if (usd < 0.01 && bnb > 0) {
+          let b = 0;
+          for (const f of fees) { const o = await L.quoteV3(s.a, L.WBNB, AMT, f).catch(() => 0n); const v = Number(o) / Number(AMT); if (v > b) b = v; }
+          if (b > 0) usd = b * bnb;
         }
-        if (usd > 0) {
+        if (usd > 0.001) {
           px[s.t] = { bnb: bnb > 0 ? usd / bnb : 0, usd };
           const arr = hist[s.t] || [];
           arr.push(Math.round(usd * 1e4) / 1e4);
