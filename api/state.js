@@ -48,7 +48,7 @@ module.exports = async (req, res) => {
         mcUsd: token.supply * (token.price.bnb || 0) * (mk.bnbUsd || 0),
         url: token.url, launchedAt: doc.t0,
       } : null,
-      markets: { bnbUsd: mk.bnbUsd, px: mk.px, hist: mk.hist || {} },
+      markets: { bnbUsd: mk.bnbUsd, px: mk.px, hist: mk.hist || {}, spark: doc.spark || {} },
       stocks: L.STOCKS,
       fates: fatesOut,
       ballot: { stocks: stockPct, stockWallets, lead: C.pickMax(t.stocks), leadFate: C.pickMax(t.fates) },

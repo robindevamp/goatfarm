@@ -40,6 +40,29 @@ async function refreshMarkets(doc, now) {
   doc.markets = { at: now, bnbUsd: bnb, px, hist };
 }
 
+// Real market sparklines: pull each bStock's 1-day price history from CoinGecko
+// (by BSC contract address). Refresh a few per tick, cache ~30 min, to respect rate limits.
+async function refreshCharts(doc, now) {
+  doc.spark = doc.spark || {};
+  const TTL = 30 * 60 * 1000;
+  const stale = L.STOCKS.filter(s => { const e = doc.spark[s.t]; return !e || (now - (e.at || 0)) > TTL; });
+  if (!stale.length) return;
+  const batch = stale.slice(0, 4);
+  await Promise.all(batch.map(async s => {
+    try {
+      const u = `https://api.coingecko.com/api/v3/coins/binance-smart-chain/contract/${s.a}/market_chart?vs_currency=usd&days=1`;
+      const r = await fetch(u, { headers: { accept: "application/json" } });
+      if (!r.ok) return;
+      const j = await r.json();
+      const prices = (j && j.prices) || [];
+      if (prices.length < 4) return;
+      const N = 32, step = (prices.length - 1) / (N - 1), pts = [];
+      for (let i = 0; i < N; i++) { const v = prices[Math.round(i * step)][1]; if (isFinite(v)) pts.push(Math.round(v * 1e4) / 1e4); }
+      if (pts.length >= 4) doc.spark[s.t] = { at: now, pts };
+    } catch {}
+  }));
+}
+
 async function runTick(doc, now) {
   const ca = await C.findToken(doc).catch(() => null);
   if (ca) { doc.ca = ca; if (!doc.t0) doc.t0 = now; }
@@ -56,6 +79,7 @@ async function runTick(doc, now) {
     await C.sampleTwab(doc, doc.ca.ca, sess, now).catch(() => {});
   }
   await refreshMarkets(doc, now).catch(() => {});
+  await refreshCharts(doc, now).catch(() => {});
   doc.lastTick = now;
 }
 
