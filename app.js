@@ -5,6 +5,8 @@ const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
 function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),4200);}
 const FARM_ICON={TSLA:'🚜',NVDA:'🌽',AAPL:'🍎',GOOGL:'🐓',MSFT:'🪟',MSTR:'🟠',SPY:'🌾',QQQ:'🧺',SPCX:'🚀',META:'🐑',AMZN:'📦',NFLX:'🎬',TSM:'🧷',INTC:'🔩',MU:'💾',SNDK:'💿',SKHY:'🧠',MRVL:'🐏',CRCL:'💵',HOOD:'🏹',BMNR:'⛏️',BNC:'🟡',BABA:'🧧',PDD:'🛒',GME:'🎮',AMC:'🍿',MRNA:'💉',QNT:'🐐',EWY:'🇰🇷',SOXL:'⚡',TQQQ:'📈'};
 
+const FATE_ICON={cull:'/assets/fate-cull.png',fence:'/assets/fate-fence.png',milk:'/assets/fate-milk.png',graze:'/assets/fate-graze.png',golden:'/assets/fate-golden.png'};
+
 let STATE=null, ME=null, PICK={stock:null,fate:null}, ACCT=null, PROV=null;
 
 function provider(){return window.okxwallet||window.ethereum||null}
@@ -68,7 +70,7 @@ function renderState(){
   // fates
   const fl=$('#fateList');
   fl.innerHTML=(s.fates||[]).map(f=>`<div class="fate ${PICK.fate===f.k?'on':''}" data-k="${f.k}" onclick="pickFate('${f.k}')">
-    <div class="em">${f.emoji}</div><div style="flex:1"><div class="ti"><span>${f.label}</span><span class="pc">${f.pct?f.pct.toFixed(1)+'%':''}</span></div>
+    <div class="em"><img src="${FATE_ICON[f.k]||''}" alt="${f.emoji}" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))"></div><div style="flex:1"><div class="ti"><span>${f.label}</span><span class="pc">${f.pct?f.pct.toFixed(1)+'%':''}</span></div>
     <div class="bl">${f.blurb}</div></div></div>`).join('');
   // treasury
   $('#fundAddr').textContent=s.treasury.wallet;$('#fundBnb').textContent=fmt(s.treasury.bnb,3)+' BNB';
