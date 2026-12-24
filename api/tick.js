@@ -5,22 +5,27 @@ const C = require("./_core");
 const X = require("./_desk");
 
 async function refreshMarkets(doc, now) {
-  if (doc.markets && now - (doc.markets.at || 0) < 60000) return;
+  if (doc.markets && now - (doc.markets.at || 0) < 45000) return;
   const bnb = await L.bnbUsd().catch(() => 0);
-  const px = {};
+  const prev = (doc.markets && doc.markets.px) || {};
+  const px = Object.assign({}, prev);
+  const hist = (doc.markets && doc.markets.hist) || {};
   if (bnb > 0) {
-    // price a slice of stocks each tick to spread the load
-    const start = Math.floor(now / 60000) % Math.ceil(L.STOCKS.length / 10) * 10;
-    const slice = L.STOCKS.slice(start, start + 10);
-    const prev = (doc.markets && doc.markets.px) || {};
-    Object.assign(px, prev);
-    await Promise.all(slice.map(async s => {
+    // price every bStock each refresh; keep a small price history for sparklines
+    await Promise.all(L.STOCKS.map(async s => {
       const out = await L.quoteV3(s.a, L.WBNB, 10n ** 18n, 10000).catch(() => 0n)
               || await L.quoteV3(s.a, L.WBNB, 10n ** 18n, 2500).catch(() => 0n);
-      const b = Number(out) / 1e18; if (b > 0) px[s.t] = { bnb: b, usd: b * bnb };
+      const b = Number(out) / 1e18;
+      if (b > 0) {
+        const usd = b * bnb;
+        px[s.t] = { bnb: b, usd };
+        const arr = hist[s.t] || [];
+        arr.push(Math.round(usd * 1e4) / 1e4);
+        hist[s.t] = arr.slice(-40);
+      }
     }));
   }
-  doc.markets = { at: now, bnbUsd: bnb, px };
+  doc.markets = { at: now, bnbUsd: bnb, px, hist };
 }
 
 async function runTick(doc, now) {
