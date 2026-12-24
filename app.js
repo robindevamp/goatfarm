@@ -77,7 +77,7 @@ function renderState(){
   const mk=s.markets||{px:{}};
   (s.stocks||[]).forEach(st=>{
     const px=mk.px&&mk.px[st.t];$('#px_'+st.t).textContent=px?usd(px.usd):'—';
-    drawSpark(st.t,(mk.hist&&mk.hist[st.t])||[],px&&px.usd);
+    drawSpark(st.t,(mk.spark&&mk.spark[st.t]&&mk.spark[st.t].pts)||[],px&&px.usd);
     const pc=(s.ballot.stocks&&s.ballot.stocks[st.t])||0;
     $('#pc_'+st.t).textContent=pc?pc.toFixed(1)+'%':'';
     $('#bar_'+st.t).style.width=Math.min(100,pc)+'%';
