@@ -52,7 +52,7 @@ function renderState(){
     $('#hPrice').textContent=usd(s.token.priceUsd);$('#hMc').textContent='market cap '+usd(s.token.mcUsd);
     const ca=tok.ca;$('#caChip').textContent='CA '+short(ca);$('#footCa').textContent=ca;
     const url=tok.url||('https://flap.sh/bnb/'+ca);$('#buyLink').href=url;$('#buyLink2').href=url;
-    $('#liveChip').innerHTML='🐐 $'+tok.symbol+' · Flap tax token · BNB Chain';
+    $('#liveChip').innerHTML='🐐 $'+String(tok.symbol||'').toUpperCase()+' · Flap tax token · BNB Chain';
     $('#pauseBanner').classList.add('hidden');
   }else{
     $('#pauseBanner').classList.remove('hidden');
