@@ -76,7 +76,13 @@ section{padding:52px 0;position:relative}
 .stile.on{border-color:var(--gold2);background:linear-gradient(180deg,#fff,var(--soft));box-shadow:0 10px 22px rgba(224,134,10,.18)}
 .stile .t{font-family:"Baloo 2";font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
 .stile .n{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stile .px{font-size:12.5px;font-weight:700;margin-top:6px}
+.stile .pxrow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:6px}
+.stile .px{font-size:13px;font-weight:800}
+.stile .chg{font-size:10.5px;font-weight:800;letter-spacing:.01em}
+.stile .chg.up{color:#2f9e44}
+.stile .chg.down{color:#e03131}
+.stile .spark{display:block;width:100%;height:24px;margin-top:3px}
+.stile .spark polyline{fill:none;stroke-width:1.8px;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .stile .bar{height:5px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
 .stile .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .stile .pc{position:absolute;top:10px;right:11px;font-size:11px;font-weight:800;color:var(--gold2)}

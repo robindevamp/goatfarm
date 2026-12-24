@@ -7,6 +7,20 @@ const FARM_ICON={TSLA:'🚜',NVDA:'🌽',AAPL:'🍎',GOOGL:'🐓',MSFT:'🪟',MS
 
 const FATE_ICON={cull:'/assets/fate-cull.png',fence:'/assets/fate-fence.png',milk:'/assets/fate-milk.png',graze:'/assets/fate-graze.png',golden:'/assets/fate-golden.png'};
 
+function drawSpark(t,hist,last){
+  const spl=document.getElementById('spl_'+t),chg=document.getElementById('chg_'+t);
+  if(!spl)return;
+  let pts=(hist&&hist.length?hist:[]).map(Number).filter(isFinite);
+  if(pts.length<2&&last>0)pts=[last,last];
+  if(pts.length<2){spl.setAttribute('points','');if(chg)chg.textContent='';return;}
+  pts=pts.slice(-40);
+  const W=120,H=30,pad=3,mn=Math.min(...pts),mx=Math.max(...pts),rng=(mx-mn)||1,step=W/(pts.length-1);
+  spl.setAttribute('points',pts.map((v,i)=>`${(i*step).toFixed(1)},${(H-pad-(v-mn)/rng*(H-2*pad)).toFixed(1)}`).join(' '));
+  const up=pts[pts.length-1]>=pts[0];
+  spl.setAttribute('stroke',up?'#2f9e44':'#e03131');
+  if(chg){const d=pts[0]?(pts[pts.length-1]-pts[0])/pts[0]*100:0;chg.textContent=(d>=0?'+':'')+d.toFixed(2)+'%';chg.className='chg '+(up?'up':'down');}
+}
+
 let STATE=null, ME=null, PICK={stock:null,fate:null}, ACCT=null, PROV=null;
 
 function provider(){return window.okxwallet||window.ethereum||null}
@@ -56,12 +70,15 @@ function renderState(){
     g.innerHTML=(s.stocks||[]).map(st=>`<div class="stile" data-t="${st.t}" onclick="pickStock('${st.t}')">
       <div class="pc" id="pc_${st.t}"></div><div class="lead-badge hidden" id="lb_${st.t}">LEAD</div>
       <div class="t">${FARM_ICON[st.t]||'🐐'} ${st.t}</div><div class="n">${st.n}</div>
-      <div class="px" id="px_${st.t}">—</div><div class="bar"><i id="bar_${st.t}" style="width:0%"></i></div></div>`).join('');
+      <div class="pxrow"><span class="px" id="px_${st.t}">—</span><span class="chg" id="chg_${st.t}"></span></div>
+      <svg class="spark" id="spk_${st.t}" viewBox="0 0 120 30" preserveAspectRatio="none"><polyline id="spl_${st.t}"></polyline></svg>
+      <div class="bar"><i id="bar_${st.t}" style="width:0%"></i></div></div>`).join('');
     g.dataset.built='1';
   }
   const mk=s.markets||{px:{}};
   (s.stocks||[]).forEach(st=>{
     const px=mk.px&&mk.px[st.t];$('#px_'+st.t).textContent=px?usd(px.usd):'—';
+    drawSpark(st.t,(mk.hist&&mk.hist[st.t])||[],px&&px.usd);
     const pc=(s.ballot.stocks&&s.ballot.stocks[st.t])||0;
     $('#pc_'+st.t).textContent=pc?pc.toFixed(1)+'%':'';
     $('#bar_'+st.t).style.width=Math.min(100,pc)+'%';
