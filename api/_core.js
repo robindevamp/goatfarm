@@ -22,12 +22,21 @@ async function tokenInfo(ca) {
   ]);
   const decimals = Number(L.big(de)) || 18;
   const dead = await L.balanceOf(ca, L.DEAD).catch(() => 0n);
-  // price: try Pancake V3 token->WBNB for 1 token across tiers
-  let priceBnb = 0, pool = L.DEAD, venue = "flap-curve";
-  const one = 10n ** BigInt(decimals);
-  for (const fee of [10000, 2500, 500, 100]) {
-    const out = await L.quoteV3(ca, L.WBNB, one, fee);
-    if (out > 0n) { priceBnb = Number(out) / 1e18; venue = "pancake-v3"; break; }
+  // price: prefer a live quote from Dexscreener (covers the Flap bonding curve AND
+  // Pancake after migration); fall back to an on-chain Pancake V3 quote.
+  let priceBnb = 0, venue = "flap-curve";
+  try {
+    const j = await fetch("https://api.dexscreener.com/latest/dex/tokens/" + ca).then(r => r.json());
+    const pairs = (j && j.pairs) || [];
+    const p = pairs.find(x => x.baseToken && L.lc(x.baseToken.address) === L.lc(ca)) || pairs[0];
+    if (p && p.priceNative && Number(p.priceNative) > 0) { priceBnb = Number(p.priceNative); venue = p.dexId || "dex"; }
+  } catch {}
+  if (priceBnb <= 0) {
+    const one = 10n ** BigInt(decimals);
+    for (const fee of [10000, 2500, 500, 100]) {
+      const out = await L.quoteV3(ca, L.WBNB, one, fee).catch(() => 0n);
+      if (out > 0n) { priceBnb = Number(out) / 1e18; venue = "pancake-v3"; break; }
+    }
   }
   return {
     ca, name: decodeStr(nm) || "GOAT", symbol: decodeStr(sy) || "GOAT", decimals,
