@@ -8,7 +8,7 @@ function decodeStr(hex) {
   try {
     if (!hex || hex === "0x") return "";
     // dynamic string: [offset][len][data]
-    const len = Number(L.big(L.word(hex, 1)));
+    const len = Number(L.big("0x" + L.word(hex, 1)));
     const raw = hex.slice(2 + 2 * 64, 2 + 2 * 64 + len * 2);
     return Buffer.from(raw, "hex").toString("utf8");
   } catch { return ""; }

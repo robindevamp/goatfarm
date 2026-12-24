@@ -118,7 +118,7 @@ async function quoteV3(tokenIn, tokenOut, amountIn, fee) {
   const data = Q_SINGLE +
     pad(tokenIn) + pad(tokenOut) + pad("0x" + amountIn.toString(16)) +
     pad("0x" + Number(fee).toString(16)) + pad("0");
-  try { const r = await ethCall(QUOTER, data); return big(word(r, 0)); } catch { return 0n; }
+  try { const r = await ethCall(QUOTER, data); return big("0x" + word(r, 0)); } catch { return 0n; }
 }
 async function bnbUsd() {
   // 1 BNB -> USDT (0.01% pool), 18->18 dec
