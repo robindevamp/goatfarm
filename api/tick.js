@@ -11,19 +11,24 @@ async function refreshMarkets(doc, now) {
   const px = Object.assign({}, prev);
   const hist = (doc.markets && doc.markets.hist) || {};
   if (bnb > 0) {
-    // price every bStock each refresh; keep a small price history for sparklines
-    await Promise.all(L.STOCKS.map(async s => {
-      const out = await L.quoteV3(s.a, L.WBNB, 10n ** 18n, 10000).catch(() => 0n)
-              || await L.quoteV3(s.a, L.WBNB, 10n ** 18n, 2500).catch(() => 0n);
-      const b = Number(out) / 1e18;
-      if (b > 0) {
-        const usd = b * bnb;
-        px[s.t] = { bnb: b, usd };
-        const arr = hist[s.t] || [];
-        arr.push(Math.round(usd * 1e4) / 1e4);
-        hist[s.t] = arr.slice(-40);
-      }
-    }));
+    // price every bStock each refresh, in small batches to avoid RPC rate limits;
+    // keep a short price history for sparklines
+    const fees = [10000, 2500, 500, 100];
+    for (let i = 0; i < L.STOCKS.length; i += 6) {
+      const batch = L.STOCKS.slice(i, i + 6);
+      await Promise.all(batch.map(async s => {
+        let out = 0n;
+        for (const f of fees) { out = await L.quoteV3(s.a, L.WBNB, 10n ** 18n, f).catch(() => 0n); if (out > 0n) break; }
+        const b = Number(out) / 1e18;
+        if (b > 0) {
+          const usd = b * bnb;
+          px[s.t] = { bnb: b, usd };
+          const arr = hist[s.t] || [];
+          arr.push(Math.round(usd * 1e4) / 1e4);
+          hist[s.t] = arr.slice(-40);
+        }
+      }));
+    }
   }
   doc.markets = { at: now, bnbUsd: bnb, px, hist };
 }
