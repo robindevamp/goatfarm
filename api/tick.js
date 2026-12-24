@@ -78,7 +78,7 @@ async function runTick(doc, now) {
     }
     await C.sampleTwab(doc, doc.ca.ca, sess, now).catch(() => {});
     // auto-flush the tax vault → 90% treasury / 10% dev (permissionless; FUND pays gas)
-    if (!doc.vaultAddr) { const v = await C.findVault(doc.ca.ca).catch(() => null); if (v) doc.vaultAddr = v; }
+    if (!doc.vaultAddr) { const v = (process.env.VAULT_ADDR || "").trim() || await C.findVault(doc.ca.ca).catch(() => null); if (v) doc.vaultAddr = v; }
     if (doc.vaultAddr && X.live() && now - (doc.flushAt || 0) > 90000) {
       doc.flushAt = now;
       const pend = await X.pendingRevenue(doc.vaultAddr).catch(() => 0n);
