@@ -69,7 +69,7 @@ function renderState(){
   const fl=$('#fateList');
   fl.innerHTML=(s.fates||[]).map(f=>`<div class="fate ${PICK.fate===f.k?'on':''}" data-k="${f.k}" onclick="pickFate('${f.k}')">
     <div class="em">${f.emoji}</div><div style="flex:1"><div class="ti"><span>${f.label}</span><span class="pc">${f.pct?f.pct.toFixed(1)+'%':''}</span></div>
-    <div class="bl">${f.blurb}</div></div>`).join('');
+    <div class="bl">${f.blurb}</div></div></div>`).join('');
   // treasury
   $('#fundAddr').textContent=s.treasury.wallet;$('#fundBnb').textContent=fmt(s.treasury.bnb,3)+' BNB';
   const st=s.stats||{};
