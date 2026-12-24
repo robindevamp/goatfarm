@@ -129,3 +129,8 @@ footer{padding:40px 0;border-top:1px solid var(--line);color:var(--muted);font-s
 .hidden{display:none!important}.brand .goat{width:38px;height:38px;background:var(--barn);border-radius:11px;padding:4px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
 .badge-coin .goat{width:58%;height:auto}
 .badge-word{font-family:"Baloo 2";font-weight:800;color:var(--gold);font-size:26px;letter-spacing:.06em;margin-top:6px}
+.hero{padding:56px 0 0;min-height:600px;overflow:hidden;position:relative;
+  background-image:linear-gradient(90deg, var(--paper) 2%, rgba(255,253,246,.86) 40%, rgba(255,253,246,.35) 64%, rgba(255,253,246,0) 92%), url(/assets/farm-hero.webp);
+  background-size:cover, cover; background-position:center, right bottom; background-repeat:no-repeat,no-repeat}
+.herowrap{max-width:600px;padding-bottom:70px}
+@media(max-width:760px){.hero{min-height:0;background-image:linear-gradient(180deg,var(--paper) 55%, rgba(255,253,246,.7) 100%), url(/assets/farm-hero.webp);background-position:center, center bottom;background-size:cover,140% auto;padding-bottom:0}.herowrap{max-width:100%;padding-bottom:180px}}
