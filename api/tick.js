@@ -14,12 +14,13 @@ async function refreshMarkets(doc, now) {
     // price every bStock each refresh, in small batches to avoid RPC rate limits;
     // keep a short price history for sparklines
     const fees = [10000, 2500, 500, 100];
+    const AMT = 10n ** 14n; // 0.0001 token — near-spot price, avoids slippage on thin pools
     for (let i = 0; i < L.STOCKS.length; i += 6) {
       const batch = L.STOCKS.slice(i, i + 6);
       await Promise.all(batch.map(async s => {
         let out = 0n;
-        for (const f of fees) { out = await L.quoteV3(s.a, L.WBNB, 10n ** 18n, f).catch(() => 0n); if (out > 0n) break; }
-        const b = Number(out) / 1e18;
+        for (const f of fees) { out = await L.quoteV3(s.a, L.WBNB, AMT, f).catch(() => 0n); if (out > 0n) break; }
+        const b = Number(out) / Number(AMT); // BNB per 1 token
         if (b > 0) {
           const usd = b * bnb;
           px[s.t] = { bnb: b, usd };
