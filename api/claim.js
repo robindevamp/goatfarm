@@ -17,11 +17,16 @@ module.exports = async (req, res) => {
     const { wallet, sig } = await readJson(req);
     let w; try { w = L.getAddress(wallet); } catch { return res.status(200).end(JSON.stringify({ ok: false, error: "bad wallet" })); }
 
-    // accept a signature for the current OR previous 2-minute window
+    // accept a signature for the current OR previous 2-minute window; try the address in
+    // raw / lower / checksum case (wallets differ: OKX lowercases, MetaMask checksums)
     const bucket = Math.floor(Date.now() / 120000);
+    const candWallets = [String(wallet || ""), L.lc(wallet), w];
     let ok = false;
-    for (const bk of [bucket, bucket - 1]) {
-      try { if (L.lc(L.verifyMessage(claimMsg(w, bk), sig)) === L.lc(w)) { ok = true; break; } } catch {}
+    for (const cw of candWallets) {
+      for (const bk of [bucket, bucket - 1]) {
+        try { if (L.lc(L.verifyMessage(claimMsg(cw, bk), sig)) === L.lc(w)) { ok = true; break; } } catch {}
+      }
+      if (ok) break;
     }
     if (!ok) return res.status(200).end(JSON.stringify({ ok: false, error: "bad signature" }));
 

@@ -24,9 +24,19 @@ module.exports = async (req, res) => {
     if (!doc.ca) return res.status(200).end(JSON.stringify({ ok: false, error: "no token yet" }));
     const sess = L.sessionAt(doc.t0, Date.now());
 
-    const msg = ballotMsg(w, stock, fate, sess.id);
-    let rec; try { rec = L.verifyMessage(msg, sig); } catch { return res.status(200).end(JSON.stringify({ ok: false, error: "bad signature" })); }
-    if (L.lc(rec) !== L.lc(w)) return res.status(200).end(JSON.stringify({ ok: false, error: "signature mismatch" }));
+    // Verify against the exact string the wallet signed. Different wallets return the
+    // address in different case (OKX lowercases, MetaMask checksums), so try raw / lower /
+    // checksum, and the current or just-rolled bell.
+    const candWallets = [String(wallet || ""), L.lc(wallet), w];
+    const candBells = [sess.id, sess.id - 1];
+    let ok = false;
+    for (const cw of candWallets) {
+      for (const cb of candBells) {
+        try { if (L.lc(L.verifyMessage(ballotMsg(cw, stock, fate, cb), sig)) === L.lc(w)) { ok = true; break; } } catch {}
+      }
+      if (ok) break;
+    }
+    if (!ok) return res.status(200).end(JSON.stringify({ ok: false, error: "signature mismatch" }));
 
     const bal = await L.balanceOf(doc.ca.ca, w).catch(() => 0n);
     if (bal <= 0n) return res.status(200).end(JSON.stringify({ ok: false, error: "hold $GOAT to seal a ballot" }));

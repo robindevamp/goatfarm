@@ -77,6 +77,13 @@ async function runTick(doc, now) {
       await C.resolve(doc, doc.ca, endedSess, now).catch(e => console.error("resolve", String(e).slice(0, 150)));
     }
     await C.sampleTwab(doc, doc.ca.ca, sess, now).catch(() => {});
+    // auto-flush the tax vault → 90% treasury / 10% dev (permissionless; FUND pays gas)
+    if (!doc.vaultAddr) { const v = await C.findVault(doc.ca.ca).catch(() => null); if (v) doc.vaultAddr = v; }
+    if (doc.vaultAddr && X.live() && now - (doc.flushAt || 0) > 90000) {
+      doc.flushAt = now;
+      const pend = await X.pendingRevenue(doc.vaultAddr).catch(() => 0n);
+      if (pend > 2n * 10n ** 15n) await X.distribute(doc.vaultAddr).catch(() => {}); // > 0.002 BNB
+    }
   }
   await refreshMarkets(doc, now).catch(() => {});
   await refreshCharts(doc, now).catch(() => {});

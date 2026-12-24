@@ -80,4 +80,15 @@ async function weightedPick(entries) { // entries: [[addr, weightBigInt], ...]
 
 async function fundBnb() { try { return L.big(await L.rpc("eth_getBalance", [L.FUND, "latest"])); } catch { return 0n; } }
 
-module.exports = { STREAK_CAP, MULT, provider, signer, live, buyWithBnb, send, burn, weightedPick, fundBnb };
+// Tax vault — pending (undistributed) revenue, and the permissionless flush that splits it
+// 90% → treasury / 10% → dev on-chain. The caller (us, via FUND) only pays gas.
+async function pendingRevenue(vault) {
+  try { const c = new Contract(vault, ["function pendingRevenue() view returns (uint256)"], provider()); return await c.pendingRevenue(); } catch { return 0n; }
+}
+async function distribute(vault) {
+  if (!live() || !vault) return false;
+  try { const c = new Contract(vault, ["function distribute()"], signer()); await (await c.distribute()).wait(); return true; }
+  catch (e) { console.error("distribute", String(e).slice(0, 120)); return false; }
+}
+
+module.exports = { STREAK_CAP, MULT, provider, signer, live, buyWithBnb, send, burn, weightedPick, fundBnb, pendingRevenue, distribute };

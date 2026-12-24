@@ -89,6 +89,16 @@ async function detectCA() {
   return null;
 }
 
+// Find our factory's vault for a given token (to flush its tax to the treasury).
+async function findVault(ca) {
+  const creations = await factoryCreations().catch(() => []);
+  for (const v of creations) {
+    const out = await L.ethCall(v, TAX_SEL).catch(() => null);
+    if (out && out.length >= 66 && L.lc("0x" + out.slice(-40)) === L.lc(ca)) return v;
+  }
+  return null;
+}
+
 async function findToken(doc) {
   // 1) manual override (OFFICIAL_CA env) always wins
   if (L.OVERRIDE_CA) {
@@ -251,4 +261,4 @@ async function resolve(doc, ca, endedSess, now) {
   doc.lastResolve = endedSess.id;
 }
 
-module.exports = { tokenInfo, findToken, tally, pickMax, weightOf, avgBal, sampleTwab, resolve };
+module.exports = { tokenInfo, findToken, findVault, tally, pickMax, weightOf, avgBal, sampleTwab, resolve };
