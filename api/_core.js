@@ -36,10 +36,65 @@ async function tokenInfo(ca) {
   };
 }
 
+// The GoatFarm tax-vault factory. Any token launched from it (via Flap "Launch from
+// Factory") gets a vault here, and the vault stores the token as taxToken() — so we can
+// auto-discover the official $GOAT CA with no manual step.
+const FACTORY = "0x3637a35fd5c15946e84b29960c796d6e6cf76713";
+const TAX_SEL = L.selector("taxToken()");
+
+// List contracts our factory has deployed (its vaults), newest first.
+async function factoryCreations() {
+  const key = (process.env.BSCSCAN_API_KEY || process.env.ETHERSCAN_API_KEY || "").trim();
+  const addrs = [];
+  const pushCreates = arr => { for (const t of arr) if (t.type === "create" && t.contractAddress) addrs.push(t.contractAddress); };
+  // Keyless first: public BSC Blockscout
+  try {
+    const j = await fetch(`https://bsc.blockscout.com/api/v2/addresses/${FACTORY}/internal-transactions`, { headers: { accept: "application/json" } }).then(r => r.json());
+    for (const t of ((j && j.items) || [])) { const c = t.created_contract && (t.created_contract.hash || t.created_contract.address); if (c) addrs.push(c); }
+  } catch {}
+  // Reliable with a free BscScan key
+  if (!addrs.length && key) {
+    try {
+      const j = await fetch(`https://api.bscscan.com/api?module=account&action=txlistinternal&address=${FACTORY}&sort=desc&page=1&offset=100&apikey=${key}`).then(r => r.json());
+      if (j && j.status === "1" && Array.isArray(j.result)) pushCreates(j.result);
+    } catch {}
+    if (!addrs.length) {
+      try {
+        const j = await fetch(`https://api.etherscan.io/v2/api?chainid=56&module=account&action=txlistinternal&address=${FACTORY}&sort=desc&page=1&offset=100&apikey=${key}`).then(r => r.json());
+        if (j && j.status === "1" && Array.isArray(j.result)) pushCreates(j.result);
+      } catch {}
+    }
+  }
+  return addrs;
+}
+
+// Auto-detect the launched $GOAT: newest factory vault whose taxToken() is a real token.
+async function detectCA() {
+  const creations = await factoryCreations().catch(() => []);
+  for (const vault of creations) {
+    const out = await L.ethCall(vault, TAX_SEL).catch(() => null);
+    if (!out || out.length < 66) continue;
+    if (L.big("0x" + out.slice(2, 66)) === 0n) continue; // beacon/impl → no token
+    return "0x" + out.slice(-40);
+  }
+  return null;
+}
+
 async function findToken(doc) {
-  if (!L.OVERRIDE_CA) return null;
-  const ca = L.OVERRIDE_CA;
-  if (doc.ca && L.lc(doc.ca.ca) === ca) return doc.ca;
+  // 1) manual override (OFFICIAL_CA env) always wins
+  if (L.OVERRIDE_CA) {
+    if (doc.ca && L.lc(doc.ca.ca) === L.OVERRIDE_CA) return doc.ca;
+    const info = await tokenInfo(L.OVERRIDE_CA).catch(() => null);
+    if (info) { info.dev = L.DEV; return info; }
+  }
+  // 2) already locked onto a token
+  if (doc.ca && doc.ca.ca) return doc.ca;
+  // 3) auto-discover from the factory (throttled to ~30s between scans)
+  const now = Date.now();
+  if (now - (doc.scanAt || 0) < 30000) return null;
+  doc.scanAt = now;
+  const ca = await detectCA().catch(() => null);
+  if (!ca) return null;
   const info = await tokenInfo(ca).catch(() => null);
   if (!info) return null;
   info.dev = L.DEV;
