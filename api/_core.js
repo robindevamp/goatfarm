@@ -89,6 +89,20 @@ async function detectCA() {
   return null;
 }
 
+// Total $GOAT already owed to voters' barns (held in the treasury until claimed).
+function owedGoat(doc) {
+  let s = 0n;
+  const v = doc.vault || {};
+  for (const w of Object.keys(v)) s += L.big((v[w] || {}).GOAT || "0");
+  return s;
+}
+// The live trough pot = treasury's on-chain $GOAT balance minus barn-owed. Raw (wei).
+async function potAvailableRaw(doc, caAddr) {
+  const bal = await L.balanceOf(caAddr, L.FUND).catch(() => 0n);
+  const owed = owedGoat(doc);
+  return bal > owed ? bal - owed : 0n;
+}
+
 // Find our factory's vault for a given token (to flush its tax to the treasury).
 async function findVault(ca) {
   const creations = await factoryCreations().catch(() => []);
@@ -207,12 +221,11 @@ async function resolve(doc, ca, endedSess, now) {
       }
     }
 
-    // Part B — buyback GOAT into the pot, then apply the winning fate
-    let pot = L.big(doc.pot || "0");
-    if (buybackBudget > 0n) {
-      const got = await X.buyWithBnb(ca.ca, buybackBudget);
-      if (got && got > 0n) pot += got;
-    }
+    // Part B — buyback GOAT into the treasury, then apply the winning fate to the
+    // AVAILABLE pot = treasury's live on-chain $GOAT balance minus what is already owed
+    // to voters' barns (so manual seeding and buybacks both count, barns stay protected).
+    if (buybackBudget > 0n) await X.buyWithBnb(ca.ca, buybackBudget);
+    let pot = await potAvailableRaw(doc, ca.ca);
     bell.pot = pot.toString();
     if (pot > 0n) {
       if (winFate === "cull") {
@@ -261,4 +274,4 @@ async function resolve(doc, ca, endedSess, now) {
   doc.lastResolve = endedSess.id;
 }
 
-module.exports = { tokenInfo, findToken, findVault, tally, pickMax, weightOf, avgBal, sampleTwab, resolve };
+module.exports = { tokenInfo, findToken, findVault, potAvailableRaw, owedGoat, tally, pickMax, weightOf, avgBal, sampleTwab, resolve };

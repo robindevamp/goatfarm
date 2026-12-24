@@ -36,7 +36,9 @@ module.exports = async (req, res) => {
 
     const fundBnb = token ? await X.fundBnb().catch(() => 0n) : 0n;
     const mk = doc.markets || { bnbUsd: 0, px: {} };
-    const potGoat = Number(L.big(doc.pot || "0")) / (token ? 10 ** token.decimals : 1e18);
+    // trough pot = treasury's live on-chain $GOAT balance minus barn-owed (Cách B)
+    const potRaw = token ? await C.potAvailableRaw(doc, token.ca).catch(() => 0n) : 0n;
+    const potGoat = Number(potRaw) / (token ? 10 ** token.decimals : 1e18);
 
     res.status(200).end(JSON.stringify({
       chainId: L.CHAIN_ID, now, paused: L.PAUSED, live: X.live(), store: L.STORE,
